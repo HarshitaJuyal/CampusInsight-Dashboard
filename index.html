@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>College Dashboard </title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface2: #273449;
+  --border: #334155;
+  --accent: #3b82f6;
+  --accent2: #22c55e;
+  --accent3: #60a5fa;
+  --accent4: #f59e0b;
+  --danger: #ef4444;
+  --purple: #a78bfa;
+  --teal: #14b8a6;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+}
+  
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-head);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 14px; }
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--accent), var(--accent4));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; color: #0d1117;
+    letter-spacing: -1px;
+  }
+  .logo-text { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; }
+  .logo-sub  { font-size: 11px; color: var(--muted); font-family: var(--font-mono); margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    font-size: 11px; font-family: var(--font-mono);
+    padding: 4px 12px; border-radius: 20px;
+    border: 1px solid var(--border); color: var(--muted);
+  }
+  .badge.live { border-color: var(--accent2); color: var(--accent2); }
+  .badge.live::before { content: '● '; font-size: 9px; }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex; gap: 14px; align-items: center;
+    padding: 12px 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .filter-group { display: flex; gap: 6px; align-items: center; }
+  .filter-label { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+  select {
+    background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-mono); font-size: 12px;
+    padding: 5px 10px; border-radius: 6px; cursor: pointer; outline: none;
+  }
+  select:focus { border-color: var(--accent); }
+
+  /* MAIN */
+  .main { padding: 26px 32px; }
+  .section-label {
+    font-size: 10px; font-family: var(--font-mono); color: var(--accent);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    margin-bottom: 14px; padding-left: 2px;
+  }
+
+  /* KPI GRID — 5 cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 30px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 18px 16px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.15s;
+    cursor: default;
+    animation: fadeUp 0.4s ease both;
+  }
+  .kpi:hover { border-color: var(--kpi-color, var(--accent)); transform: translateY(-2px); }
+  .kpi::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--kpi-color, var(--accent));
+  }
+  .kpi-icon {
+    font-size: 22px; margin-bottom: 10px;
+    display: block;
+  }
+  .kpi-label { font-size: 10px; font-family: var(--font-mono); color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.07em; }
+  .kpi-value { font-size: 32px; font-weight: 800; color: var(--text); line-height: 1; }
+  .kpi-unit  { font-size: 11px; color: var(--muted); margin-top: 6px; font-family: var(--font-mono); }
+  .kpi-delta { font-size: 11px; font-family: var(--font-mono); margin-top: 8px; }
+  .kpi-delta.up   { color: var(--accent2); }
+  .kpi-delta.down { color: var(--danger); }
+
+  /* INCOME BREAKDOWN under income KPI */
+  .income-split {
+    display: flex; gap: 10px; margin-top: 10px;
+  }
+  .income-split-item {
+    flex: 1; background: var(--surface2); border-radius: 6px;
+    padding: 7px 8px;
+  }
+  .income-split-lbl { font-size: 9px; font-family: var(--font-mono); color: var(--muted); text-transform: uppercase; }
+  .income-split-val { font-size: 13px; font-weight: 700; margin-top: 3px; }
+
+  /* CHARTS */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .charts-bottom {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    position: relative;
+    animation: fadeUp 0.5s ease both;
+  }
+  .chart-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .chart-sub   { font-size: 10px; font-family: var(--font-mono); color: var(--muted); margin-bottom: 14px; }
+
+  /* LEGEND */
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 10px; font-family: var(--font-mono); color: var(--muted); }
+  .legend-dot  { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* TOP STUDENT TABLE */
+  .student-table { width: 100%; border-collapse: collapse; }
+  .student-table th {
+    font-size: 10px; font-family: var(--font-mono); color: var(--muted);
+    text-align: left; padding: 0 0 10px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .student-table td {
+    font-size: 12px; padding: 10px 0;
+    border-bottom: 1px solid rgba(48,54,61,0.4);
+    font-family: var(--font-mono); color: var(--text);
+    vertical-align: middle;
+  }
+  .student-table tr:last-child td { border-bottom: none; }
+  .rank { color: var(--accent); font-weight: 700; width: 28px; }
+  .rev-bar-wrap { width: 100px; }
+  .rev-bar  { height: 6px; background: var(--border); border-radius: 3px; }
+  .rev-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent3), var(--accent)); }
+  .student-rev { color: var(--accent2); }
+  .student-status {
+    font-size: 10px; font-family: var(--font-mono);
+    padding: 3px 9px; border-radius: 20px;
+  }
+  .active-pill   { background: rgba(46,160,67,0.15); color: var(--accent2); }
+  .inactive-pill { background: rgba(218,54,51,0.15); color: var(--danger); }
+
+  /* ACTIVE/INACTIVE STAT BLOCK */
+  .student-stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .student-stat {
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .student-stat.act { background: rgba(46,160,67,0.1); border: 1px solid rgba(46,160,67,0.3); }
+  .student-stat.ina { background: rgba(218,54,51,0.1); border: 1px solid rgba(218,54,51,0.3); }
+  .student-stat-val  { font-size: 36px; font-weight: 800; line-height: 1; }
+  .student-stat.act .student-stat-val { color: var(--accent2); }
+  .student-stat.ina .student-stat-val { color: var(--danger); }
+  .student-stat-lbl  { font-size: 11px; font-family: var(--font-mono); color: var(--muted); margin-top: 6px; }
+  .student-stat-pct  { font-size: 10px; font-family: var(--font-mono); margin-top: 4px; }
+  .student-stat.act .student-stat-pct { color: var(--accent2); }
+  .student-stat.ina .student-stat-pct { color: var(--danger); }
+
+  /* STATE MAP PLACEHOLDER */
+  .map-placeholder {
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    height: 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    margin-top: 8px;
+  }
+  .map-placeholder span { font-size: 28px; }
+
+  footer {
+    text-align: center;
+    padding: 18px;
+    font-size: 10px; font-family: var(--font-mono); color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .kpi:nth-child(1) { animation-delay: 0.05s; }
+  .kpi:nth-child(2) { animation-delay: 0.10s; }
+  .kpi:nth-child(3) { animation-delay: 0.15s; }
+  .kpi:nth-child(4) { animation-delay: 0.20s; }
+  .kpi:nth-child(5) { animation-delay: 0.25s; }
+  .chart-card:nth-child(1) { animation-delay: 0.3s; }
+  .chart-card:nth-child(2) { animation-delay: 0.35s; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">HO</div>
+    <div>
+      <div class="logo-text">College Dashboard</div>
+      <div class="logo-sub">Student Management System — Dashboard View</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="badge live">Live</span>
+    <span class="badge">FY 2024-25</span>
+    <span class="badge">Apr 20, 2025</span>
+  </div>
+</header>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <div class="filter-group">
+    <span class="filter-label">Department:</span>
+    <select id="departmentFilter"><option>All Departments</option><option>Computer Science</option><option>Commerce</option><option>Arts</option><option>Science</option></select>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">Semester:</span>
+    <select id="semesterFilter"><option>All Semesters</option><option>Semester 1</option><option>Semester 2</option><option>Semester 3</option><option>Semester 4</option></select>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">Year:</span>
+    <select id="yearFilter"><option>All Years</option><option>1st Year</option><option>2nd Year</option></select>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">Course:</span>
+    <select id="courseFilter"><option>All Courses</option><option>MBA</option><option>M.tech</option><option>MCA</option></select>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- KPI FIGURES -->
+  <div class="section-label"> College Overview</div>
+  <div class="kpi-grid">
+
+    <!-- No of Students -->
+    <div class="kpi" style="--kpi-color:#388bfd">
+      <span class="kpi-icon">🎓</span>
+      <div class="kpi-label">Total Students</div>
+      <div class="kpi-value">1200</div>
+      <div class="kpi-unit">Enrolled Students</div>
+      <div class="kpi-delta up">↑ 50 new this semester</div>
+    </div>
+
+    <!-- Attendance -->
+    <div class="kpi" style="--kpi-color:#e6ac2e; grid-column: span 1;">
+      <span class="kpi-icon">📅</span>
+      <div class="kpi-label">Attendance Rate</div>
+      <div class="kpi-value">85%</div>
+      <div class="kpi-unit">Average Attendance</div>
+      <div class="kpi-delta up">↑ 5% improvement this semester</div>
+      
+    </div>
+
+    <!-- Assignments -->
+    <div class="kpi" style="--kpi-color:#2ea043">
+      <span class="kpi-icon">📚</span>
+      <div class="kpi-label">Assignment Submitted</div>
+      <div class="kpi-value">320</div>
+      <div class="kpi-unit">Across All Students</div>
+      <div class="kpi-delta up">↑ 30 submitted this week</div>
+    </div>
+
+    <!-- Faculty -->
+    <div class="kpi" style="--kpi-color:#bc8cff">
+      <span class="kpi-icon">👨‍🏫</span>
+      <div class="kpi-label">Total faculty</div>
+      <div class="kpi-value">75</div>
+      <div class="kpi-unit">Faculty Members</div>
+      <div class="kpi-delta up">↑ 5 new hires this year</div>
+    </div>
+
+    <!-- Courses Available -->
+    <div class="kpi" style="--kpi-color:#db6d28">
+      <span class="kpi-icon">🏫</span>
+      <div class="kpi-label">Active Courses</div>
+      <div class="kpi-value">18</div>
+      <div class="kpi-unit">Courses Available</div>
+      <div class="kpi-delta up">↑ 3 new courses added</div>
+    </div>
+
+  </div>
+
+  <!-- CHARTS ROW 1: Student Performance + Active/Inactive Students -->
+  <div class="section-label">Analytics & Graphs</div>
+  <div class="charts-row">
+
+    <!-- Student Performance Trend -->
+    <div class="chart-card">
+      <div class="chart-title">Collections Trend</div>
+      <div class="chart-sub">ACADEMIC PERFORMANCE — MONTHLY (ALL STUDENTS)</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#e6ac2e"></div>Attendance %</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#2ea043"></div>Assignments Submitted</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#388bfd"></div>Overall Performance</div>
+      </div>
+      <canvas id="collectionsChart" height="180"></canvas>
+    </div>
+
+    <!-- Active / Inactive Students -->
+    <div class="chart-card">
+      <div class="chart-title">Active / Inactive Students</div>
+      <div class="chart-sub">COUNT BY STATUS</div>
+      <div class="student-stat-grid">
+        <div class="student-stat act">
+          <div class="student-stat-val">980</div>
+          <div class="student-stat-lbl">Active</div>
+          <div class="student-stat-pct">↑ 83.8% Active</div>
+        </div>
+        <div class="student-stat ina">
+          <div class="student-stat-val">220</div>
+          <div class="student-stat-lbl">Inactive</div>
+          <div class="student-stat-pct">↓ 16.2% Inactive</div>
+        </div>
+      </div>
+      <canvas id="activeChart" height="160"></canvas>
+    </div>
+
+  </div>
+
+  <!-- CHARTS ROW 2: Top Students + Performance Overview -->
+  <div class="charts-bottom">
+
+    <!-- Top Students — Academic Performance -->
+    <div class="chart-card">
+      <div class="chart-title">Top Students</div>
+      <div class="chart-sub">ACADEMIC PERFORMANCE — CURRENT SEMESTER</div>
+      <input type="text" id="studentSearch" placeholder="Search student..." 
+style="padding:8px 12px; margin-bottom:10px; border-radius:6px; border:1px solid #ccc;">
+      <table class="student-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Student Name</th>
+            <th>Marks</th>
+            <th style="width:110px">Share</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-department="computer science" data-year="1st year" data-course="mca">
+            <td class="rank">01</td>
+            <td>Rahul Sharma</td>
+            <td>92%</td>
+            <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:92%"></div></div></td>
+            <td><span class="student-status active-pill">Topper</span></td>
+          </tr>
+          <tr data-department="commerce" data-year="2nd year" data-course="mba">
+            <td class="rank">02</td>
+            <td>Priya Verma</td>
+            <td>89%</td>
+            <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:89%"></div></div></td>
+            <td><span class="student-status active-pill">Excellent</span></td>
+          </tr>
+          <tr data-department="science" data-year="2nd year" data-course="mca">
+            <td class="rank">03</td>
+            <td>Aman Singh</td>
+            <td>85%</td>
+            <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:85%"></div></div></td>
+            <td><span class="student-status active-pill">Good</span></td>
+          </tr>
+          <tr data-department="arts" data-year="1st year" data-course="mba">
+            <td class="rank">04</td>
+            <td>Shiven Chahar</td>
+            <td>78%</td>
+            <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:78%"></div></div></td>
+            <td><span class="student-status active-pill">Average</span></td>
+          </tr>
+          <tr data-department="commerce" data-year="2nd year" data-course="m.tech">
+            <td class="rank">05</td>
+            <td>Kriti Verma</td>
+            <td>55%</td>
+            <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:55%"></div></div></td>
+            <td><span class="student-status active-pill">Poor</span></td>
+          </tr>
+          <tr data-department="computer science" data-year="2nd year" data-course="mca">
+  <td class="rank">06</td>
+  <td>Arjun Mehta</td>
+  <td>88%</td>
+  <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:88%"></div></div></td>
+  <td><span class="student-status active-pill">Excellent</span></td>
+</tr>
+
+<tr data-department="commerce" data-year="1st year" data-course="mba">
+  <td class="rank">07</td>
+  <td>Neha Gupta</td>
+  <td>82%</td>
+  <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:82%"></div></div></td>
+  <td><span class="student-status active-pill">Good</span></td>
+</tr>
+
+<tr data-department="science" data-year="1st year" data-course="mca">
+  <td class="rank">08</td>
+  <td>Rohit Yadav</td>
+  <td>76%</td>
+  <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:76%"></div></div></td>
+  <td><span class="student-status active-pill">Average</span></td>
+</tr>
+
+<tr data-department="arts" data-year="2nd year" data-course="mba">
+  <td class="rank">09</td>
+  <td>Sneha Kapoor</td>
+  <td>69%</td>
+  <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:69%"></div></div></td>
+  <td><span class="student-status active-pill">Average</span></td>
+</tr>
+
+<tr data-department="commerce" data-year="1st year" data-course="m.tech">
+  <td class="rank">10</td>
+  <td>Vikas Sharma</td>
+  <td>61%</td>
+  <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:61%"></div></div></td>
+  <td><span class="student-status active-pill">Average</span></td>
+</tr>
+
+<tr data-department="computer science" data-year="1st year" data-course="mca">
+  <td class="rank">11</td>
+  <td>Pooja Singh</td>
+  <td>91%</td>
+  <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:91%"></div></div></td>
+  <td><span class="student-status active-pill">Topper</span></td>
+</tr>
+
+<tr data-department="science" data-year="2nd year" data-course="mca">
+  <td class="rank">12</td>
+  <td>Karan Verma</td>
+  <td>84%</td>
+  <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:84%"></div></div></td>
+  <td><span class="student-status active-pill">Good</span></td>
+</tr>
+
+<tr data-department="arts" data-year="1st year" data-course="mba">
+  <td class="rank">13</td>
+  <td>Riya Sharma</td>
+  <td>73%</td>
+  <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:73%"></div></div></td>
+  <td><span class="student-status active-pill">Average</span></td>
+</tr>
+
+<tr data-department="commerce" data-year="2nd year" data-course="mba">
+  <td class="rank">14</td>
+  <td>Aditya Jain</td>
+  <td>86%</td>
+  <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:86%"></div></div></td>
+  <td><span class="student-status active-pill">Excellent</span></td>
+</tr>
+
+<tr data-department="computer science" data-year="2nd year" data-course="m.tech">
+  <td class="rank">15</td>
+  <td>Anjali Patel</td>
+  <td>79%</td>
+  <td class="rev-bar-wrap"><div class="rev-bar"><div class="rev-fill" style="width:79%"></div></div></td>
+  <td><span class="student-status active-pill">Good</span></td>
+</tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+</div>
+
+<footer>College Dashboard · Student Analytical System · Demo project</footer>
+
+<script>
+const gridColor = 'rgba(48,54,61,0.55)';
+const tickColor = '#8b949e';
+Chart.defaults.color = tickColor;
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 11;
+
+const months = ['Oct','Nov','Dec','Jan','Feb','Mar','Apr'];
+
+// Collections Trend — Multi-line
+new Chart(document.getElementById('collectionsChart'), {
+  type: 'line',
+  data: {
+    labels: months,
+    datasets: [
+      {
+        label: 'Attendance %',
+        data: [75, 80, 82, 85, 87, 88, 90],
+        borderColor: '#e6ac2e',
+        backgroundColor: 'rgba(230,172,46,0.07)',
+        fill: true, tension: 0.4,
+        pointBackgroundColor: '#e6ac2e', pointRadius: 4,
+      },
+      {
+        label: 'Assignments',
+        data: [120, 150, 180, 200, 220, 250, 280],
+        borderColor: '#2ea043',
+        backgroundColor: 'rgba(46,160,67,0.07)',
+        fill: true, tension: 0.4,
+        pointBackgroundColor: '#2ea043', pointRadius: 4,
+      },
+      {
+        label: 'Performance',
+        data: [65, 70, 75, 80, 82, 85, 88],
+        borderColor: '#388bfd',
+        backgroundColor: 'rgba(56,139,253,0.06)',
+        fill: false, tension: 0.4,
+        pointBackgroundColor: '#388bfd', pointRadius: 4,
+        borderDash: [4,3],
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { backgroundColor: '#1c2330', borderColor: '#30363d', borderWidth: 1 }
+    },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor } },
+      y: { grid: { color: gridColor }, ticks: { color: tickColor, callback: v => v } }
+    }
+  }
+});
+
+// Active / Inactive — horizontal bar
+new Chart(document.getElementById('activeChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Active', 'Inactive', 'Under Review', 'Seasonal'],
+    datasets: [{
+      data: [124, 24, 8, 14],
+      backgroundColor: ['#2ea043','#da3633','#e6ac2e','#388bfd'],
+      borderRadius: 5,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { backgroundColor: '#1c2330', borderColor: '#30363d', borderWidth: 1 }
+    },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor } },
+      y: { grid: { color: 'transparent' }, ticks: { color: tickColor } }
+    }
+  }
+});
+
+document.getElementById("studentSearch").addEventListener("keyup", function() {
+  let filter = this.value.toLowerCase();
+  let rows = document.querySelectorAll(".student-table tbody tr");
+
+  rows.forEach(row => {
+    let name = row.cells[1].innerText.toLowerCase();
+    row.style.display = name.includes(filter) ? "" : "none";
+  });
+});
+
+function applyFilters() {
+  let dept = document.getElementById("departmentFilter").value.toLowerCase();
+  let year = document.getElementById("yearFilter").value.toLowerCase();
+  let course = document.getElementById("courseFilter").value.toLowerCase();
+
+  let rows = document.querySelectorAll(".student-table tbody tr");
+
+  rows.forEach(row => {
+    let rDept = row.getAttribute("data-department");
+    let rYear = row.getAttribute("data-year");
+    let rCourse = row.getAttribute("data-course");
+
+    let show = true;
+
+    if (dept !== "all departments" && dept !== rDept) show = false;
+    if (year !== "all years" && year !== rYear) show = false;
+    if (course !== "all courses" && course !== rCourse) show = false;
+
+    row.style.display = show ? "" : "none";
+  });
+}
+
+document.getElementById("departmentFilter").addEventListener("change", applyFilters);
+document.getElementById("yearFilter").addEventListener("change", applyFilters);
+document.getElementById("courseFilter").addEventListener("change", applyFilters);
+</script>
+</body>
+</html>
